@@ -1,8 +1,5 @@
 /**
  * Download helpers shared by ChartSection and CustomSection.
- *
- * Both branches had nearly identical download-click handlers differing only
- * in the virus override for "combined-virus".  This module unifies them.
  */
 
 import { downloadCSV, buildDownloadName } from "./downloadUtils";
@@ -52,15 +49,13 @@ export const buildDownloadHandler = ({
 }) => () => {
   const exportRows = flattenSectionData(filteredData);
 
-  const virusForFile =
-    section.id === "combined-virus" ? "ARI" : activeVirus;
   const metricForFile = dataType === "ed" ? view : undefined;
   const category = categoryForFile || section.id || "section";
 
   const fileName =
     section.chart?.props?.downloadFileName ||
     buildDownloadName({
-      virus: virusForFile,
+      virus: activeVirus,
       metric: metricForFile,
       category,
       date: latestDate,

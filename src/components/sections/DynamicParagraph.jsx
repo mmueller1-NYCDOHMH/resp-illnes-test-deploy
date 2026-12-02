@@ -5,49 +5,15 @@ import { getText } from "../../utils/contentUtils";
 import { loadCSVData } from "../../utils/loadCSVData";
 import { getMetricData } from "../../utils/filterMetricData";
 import { parseLocalISO, formatAPDate } from "../../utils/trendUtils";
+import { isParagraphDataStale, DEFAULT_STALE_DAYS } from "../../utils/staleness";
 import "./DynamicParagraph.css"; 
 
 function fmtWeekDate(dateLike) {
   const d = parseLocalISO(dateLike);   
   if (!d || Number.isNaN(d.getTime())) return String(dateLike ?? "");
-    return formatAPDate(d);
-  }
+  return formatAPDate(d);
+}
 
-  export function isParagraphDataStale(
-    rows,
-    {
-      metricName = "Respiratory panel results",
-      staleDays = 30,
-      uploadDate = null,
-    } = {}
-  ) {
-    if (!rows || rows.length === 0) return true;
-  
-    const filtered = rows.filter(
-      (r) => r.metric === metricName && r.date
-    );
-  
-    if (!filtered.length) return true;
-  
-    const latest = filtered
-      .map((r) => parseLocalISO(r.date))
-      .filter((d) => d && !Number.isNaN(d.getTime()))
-      .sort((a, b) => b - a)[0];
-  
-    if (!latest) return true;
-  
-    // Use uploadDate if provided and valid, otherwise fallback to current time
-    const referenceTime = uploadDate
-      ? new Date(uploadDate).getTime()
-      : Date.now();
-  
-    if (!referenceTime || Number.isNaN(referenceTime)) return true;
-  
-    const diffDays =
-      (referenceTime - latest.getTime()) / (1000 * 60 * 60 * 24);
-  
-    return diffDays > staleDays;
-  }
 
 function round1Str(v) {
   const num = Number(v);
@@ -102,7 +68,7 @@ export default function DynamicParagraph({
   order = [],                  // display + list order
   aliasMap = DEFAULT_ALIAS_MAP, // optional override/extend
   className = "",
-  staleDays = 21,               // hide the section once data is older than this (3 weeks)
+  staleDays = DEFAULT_STALE_DAYS, // hide the section once data is older than this (3 weeks)
 }) {
   const [fallbackRows, setFallbackRows] = useState(null);
   const [err, setErr] = useState(null);
@@ -234,7 +200,7 @@ export default function DynamicParagraph({
 
 
   return (
-    <div className={`data-summary-markdown mt-4 ${className}`}>
+    <div className={`data-summary-markdown ${className}`}>
       {intro && <p>{intro}</p>}
       <p className="dp-as-of" dangerouslySetInnerHTML={{ __html: listIntroHtml }} />
       <p className="dp-value-paragraph">

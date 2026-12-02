@@ -1,12 +1,72 @@
 // Content is split by domain for easier editing.
 // All keys are merged here so getText("overview.title") keeps working unchanged.
-// To add a new domain file: import it below and spread it into `text`.
+// To add a new domain file: import it below and add it to `bundled`.
 import nav        from "../content/text/nav.json";
 import overview   from "../content/text/overview.json";
 import dataPages  from "../content/text/data-pages.json";
 import about      from "../content/text/about.json";
+import bundledFooterLinks from "../data/footerLinks.json";
+import bundledAboutCards  from "../data/aboutCards.json";
+import { isRemoteContent, remoteRepoUrl, fetchRemote } from "./contentSource";
 
-const text = { ...nav, ...overview, ...dataPages, ...about };
+// name → { path in the repo, copy compiled into this build }
+const bundled = {
+  nav:         { path: "src/content/text/nav.json",        data: nav },
+  overview:    { path: "src/content/text/overview.json",   data: overview },
+  dataPages:   { path: "src/content/text/data-pages.json", data: dataPages },
+  about:       { path: "src/content/text/about.json",      data: about },
+  footerLinks: { path: "src/data/footerLinks.json",        data: bundledFooterLinks },
+  aboutCards:  { path: "src/data/aboutCards.json",         data: bundledAboutCards },
+};
+const TEXT_PARTS = ["nav", "overview", "dataPages", "about"];
+
+// Current copy. Starts as the bundled files; in GITHUB mode
+// loadRemoteContent() swaps in the repo's latest version.
+const current = Object.fromEntries(
+  Object.entries(bundled).map(([name, { data }]) => [name, data])
+);
+
+const text = {};
+const rebuildText = () => {
+  for (const k of Object.keys(text)) delete text[k];
+  for (const part of TEXT_PARTS) Object.assign(text, current[part]);
+};
+rebuildText();
+
+export const getFooterLinks = () => current.footerLinks;
+export const getAboutCards  = () => current.aboutCards;
+
+let remoteLoad = null;
+/**
+ * GITHUB mode only (see contentSource.js): fetch the latest text JSON from
+ * the repo and swap it in. Resolves to true when anything differs from what
+ * is currently shown, so the caller can re-render. Any file that fails to
+ * load or parse keeps its bundled copy. No-op (false) in LOCAL mode.
+ */
+export function loadRemoteContent() {
+  if (!isRemoteContent) return Promise.resolve(false);
+  if (!remoteLoad) {
+    remoteLoad = Promise.all(
+      Object.entries(bundled).map(async ([name, { path }]) => {
+        try {
+          const data = await fetchRemote(remoteRepoUrl(path), { as: "json" });
+          if (!data || typeof data !== "object") return false;
+          if (JSON.stringify(data) === JSON.stringify(current[name])) return false;
+          current[name] = data;
+          return true;
+        } catch (err) {
+          console.warn(`[content] Using bundled ${path} (${err.message})`);
+          return false;
+        }
+      })
+    ).then((changes) => {
+      const changed = changes.some(Boolean);
+      if (changed) rebuildText();
+      return changed;
+    });
+  }
+  return remoteLoad;
+}
 
 export const getText = (path, fallback = path) => {
   const result = path.split(".").reduce((acc, key) => acc?.[key], text);

@@ -468,7 +468,7 @@ const PageSidebar = ({
         {/* Hidden below sm — on mobile the picker is in the top NavBar */}
         <div className="hidden sm:block border-t border-gray-200 mt-4 pt-[14px] pl-1">
           <SectionLabel>Language</SectionLabel>
-          <LanguageToggle className="sidebar-lang-select" showIcon={false} />
+          <LanguageToggle menu wrapperClassName="sidebar-lang-toggle" className="sidebar-lang-select" />
         </div>
 
         {/* ── Last updated — same bottom position on every page, including home ── */}

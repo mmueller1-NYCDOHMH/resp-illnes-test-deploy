@@ -5,7 +5,7 @@
  * React components they refer to.
  *
  * Config sections declare components by name string:
- *   { renderAs: "custom", component: "CombinedVirusChart", ... }
+ *   { renderAs: "custom", component: "StatGrid", ... }
  *
  * Previously this map lived inline inside ConfigDrivenPage and was re-declared
  * identically in CustomSection.  It is now the single source of truth.
@@ -18,13 +18,8 @@
 
 import dynamic from "next/dynamic";
 import StatGrid from "../components/grids/StatGrid";
-import OverviewGrid from "../components/grids/OverviewGrid";
-import CombinedVirusChart from "../components/charts/CombinedVirusChart";
 import DynamicParagraph from "../components/sections/DynamicParagraph";
 import SeasonalBullet from "../components/bullets/SeasonalBullet";
-import WastewaterChart from "../components/charts/WastewaterChart";
-import WastewaterVariantChart from "../components/charts/WastewaterVariantChart";
-import DisclaimerNote from "../components/sections/DisclaimerNote";
 
 // Leaflet maps touch `window` at module load time — must be client-only.
 const NeighborhoodMap = dynamic(
@@ -35,18 +30,18 @@ const LabCasesNeighborhoodMap = dynamic(
   () => import("../components/maps/LabCasesNeighborhoodMap"),
   { ssr: false }
 );
+// Wastewater charts only appear on the Wastewater tab — load on demand.
+const WastewaterChart = dynamic(() => import("../components/charts/WastewaterChart"), { ssr: false });
+const WastewaterVariantChart = dynamic(() => import("../components/charts/WastewaterVariantChart"), { ssr: false });
 
 const componentRegistry = {
   StatGrid,
-  OverviewGrid,
-  CombinedVirusChart,
   DynamicParagraph,
   SeasonalBullet,
   NeighborhoodMap,
   LabCasesNeighborhoodMap,
   WastewaterChart,
   WastewaterVariantChart,
-  DisclaimerNote,
 };
 
 export default componentRegistry;

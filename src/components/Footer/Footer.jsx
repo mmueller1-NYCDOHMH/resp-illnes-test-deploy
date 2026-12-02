@@ -2,7 +2,7 @@
 
 import React, { useCallback, useState } from "react";
 import { resolveAsset } from "../../utils/pathUtils";
-import footerLinks from "../../data/footerLinks.json";
+import { getFooterLinks } from "../../utils/contentUtils";
 
 // Shared link class used in every footer column.
 // Color/underline hover state lives in footer-nav-link (index.css) — Tailwind's
@@ -63,7 +63,7 @@ const Footer = () => {
             "max-md:flex-col max-md:items-center max-md:w-full max-md:min-w-0 max-md:gap-sm",
           ].join(" ")}
         >
-          {footerLinks.map((column, colIdx) => (
+          {getFooterLinks().map((column, colIdx) => (
             <div
               key={colIdx}
               className="flex flex-col flex-1 min-w-[160px] gap-xs max-md:w-full max-md:max-w-[280px] max-md:items-center"

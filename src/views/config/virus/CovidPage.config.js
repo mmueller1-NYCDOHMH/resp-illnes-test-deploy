@@ -3,10 +3,9 @@ import caseDataPageConfig from "../CaseDataPage.config";
 import covidDeathPageConfig from "../CovidDeathPage.config";
 import { DATA_PATHS } from "../Data.config";
 
-// TEMP (Morgan, 2026-09-14): COVID wastewater Variants tab pulled while
-// stakeholders discuss it. Flip this back to true to restore the section —
-// nothing else needs to change.
-const SHOW_COVID_VARIANTS_SECTION = false;
+// COVID wastewater Variants section (highlight table). Approved by RPU/PHL
+// Nov 2026; set to false to pull it again.
+const SHOW_COVID_VARIANTS_SECTION = true;
 
 const covidPageConfig = {
   id: "covidPage",
@@ -77,6 +76,7 @@ const covidPageConfig = {
             navLabel: "Variants",
             dataType: "wastewater",
             title: "wastewaterPage.charts.variants.title",
+            subtitle: "wastewaterPage.charts.variants.subtitle",
             renderAs: "custom",
             component: "WastewaterVariantChart",
             background: "white",

@@ -5,22 +5,17 @@
  *
  * Two sub-cases:
  *  1. section.component is set  → renders a custom component (StatGrid,
- *     CombinedVirusChart, DynamicParagraph, etc.) inside a ContentContainer.
+ *     DynamicParagraph, maps, etc.) inside a ContentContainer.
  *  2. No component / no chart   → simple paragraph ContentContainer.
- *
- * The combined-virus subtitle logic is isolated in buildCombinedVirusSubtitle()
- * so it can be reasoned about and tested independently.
  */
 
 import React from "react";
 import ContentContainer from "./ContentContainer";
 import ChartContainer from "./ChartContainer";
 import TrendSubtitle from "../controls/TrendSubtitle";
-import { classifyAbsoluteChange } from "../../utils/trendUtils";
 import ToggleGroup from "../controls/ToggleGroup";
 import MarkdownRenderer from "../contentUtils/MarkdownRenderer";
 import { getText, interpolateObject, resolveText } from "../../utils/contentUtils";
-import { parseLocalISO, formatDate } from "../../utils/trendUtils";
 import { buildDownloadHandler } from "../../utils/sectionDownload";
 import { buildDownloadName } from "../../utils/downloadUtils";
 import { colorizeVirusInTitle } from "../../utils/virusText";
@@ -42,106 +37,6 @@ const renderSubtitle = (template, variables = {}) => {
   return <TrendSubtitle template={template} variables={variables} />;
 };
 
-// ── Combined-virus subtitle builder ──────────────────────────────────────────
-/**
- * Builds the two-part subtitle for the "combined-virus" section:
- *  - Static text from CMS
- *  - Dynamic TrendSubtitle node
- *
- * @param {object} params
- * @param {object} params.data           - Full hydrated data map
- * @param {string} params.view           - "visits" | "hospitalizations"
- * @param {string} params.dataSourceKey  - Key into data map
- * @returns {React.ReactNode}
- */
-export const buildCombinedVirusSubtitle = ({ data, view, dataSourceKey }) => {
-  const seriesKey =
-    view === "hospitalizations"
-      ? "Respiratory illness hospitalizations"
-      : "Respiratory illness visits";
-
-  const edRoot = data?.[dataSourceKey];
-  const ariSeries = Array.isArray(edRoot)
-    ? edRoot.filter(
-        (r) =>
-          String(r.metric) === seriesKey &&
-          String(r.submetric || "").toLowerCase() === "overall"
-      )
-    : [];
-
-  const last = ariSeries?.at?.(-1) || {};
-  const prev = ariSeries?.at?.(-2) || {};
-
-  const latestISO = last.week || last.date || null;
-
-  const currVal =
-    typeof last.value === "number"
-      ? last.value
-      : Number(String(last.value || "").replace("%", ""));
-
-  const prevVal =
-    typeof prev.value === "number"
-      ? prev.value
-      : Number(String(prev.value || "").replace("%", ""));
-
-  let localTrendObj = null;
-  if (
-    currVal != null &&
-    prevVal != null &&
-    Number.isFinite(currVal) &&
-    Number.isFinite(prevVal)
-  ) {
-    const diff = currVal - prevVal;
-    const pctChange = prevVal === 0 ? null : (diff / prevVal) * 100;
-
-    // Same absolute percentage-point rule as the home stat grid / ED pages
-    // (classifyAbsoluteChange) — overall respiratory illness uses the "ari"
-    // threshold — instead of calling any nonzero relative change up/down.
-    const direction = classifyAbsoluteChange(currVal, prevVal, "respiratory illness")?.direction ?? "same";
-
-    const label =
-      direction === "up"
-        ? "increased"
-        : direction === "down"
-        ? "decreased"
-        : "not changed";
-
-    localTrendObj = {
-      current: currVal,
-      previous: prevVal,
-      direction,
-      label: label.toUpperCase(),
-      value:
-        pctChange === null
-          ? null
-          : `${Math.abs(Math.round(pctChange))}%`,
-    };
-  }
-
-  const dynamicNode =
-    localTrendObj && latestISO ? (
-      <TrendSubtitle
-        variables={{
-          trendObj: localTrendObj,
-          latestWeek: parseLocalISO(latestISO),
-          metricLabel: view === "hospitalizations" ? "Hospitalizations" : "Visits",
-          dateHtml: `<span class="bg-highlight">${formatDate(latestISO)}</span>`,
-        }}
-      />
-    ) : null;
-
-  return (
-    <div className="content-subtitle">
-      <div
-        dangerouslySetInnerHTML={{
-          __html: getText("overview.charts.monthlyARIChart.staticSubtitle"),
-        }}
-      />
-      {dynamicNode}
-    </div>
-  );
-};
-
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 const flattenData = (data) =>
@@ -152,7 +47,6 @@ const flattenData = (data) =>
 const CustomSection = ({
   section,
   sectionKey,
-  data,
   filteredData,
   activeVirus,
   view,
@@ -205,19 +99,9 @@ const CustomSection = ({
         : {}),
     };
 
-    const dataSourceKey =
-      section.dataSourceKey ||
-      chartProps.dataSourceKey ||
-      section.chart?.props?.dataSourceKey ||
-      null;
-
-    let subtitleNode = null;
-    if (section.id === "combined-virus") {
-      subtitleNode = buildCombinedVirusSubtitle({ data, view, dataSourceKey });
-    }
+    const subtitleNode = section.subtitle ? resolveText(section.subtitle, textVars) : null;
 
     const wrapInChart = section.wrapInChart !== false;
-    const virusForFile = section.id === "combined-virus" ? "ARI" : activeVirus;
     const metricForFile = dataType === "ed" ? view : undefined;
     const flatData = flattenData(filteredData);
 
@@ -259,7 +143,7 @@ const CustomSection = ({
           sectionKey,
           section.chart?.props?.downloadFileName ||
             buildDownloadName({
-              virus: virusForFile,
+              virus: activeVirus,
               metric: metricForFile,
               category: section.id || "section",
               date: latestDate,

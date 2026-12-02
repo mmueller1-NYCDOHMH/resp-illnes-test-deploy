@@ -107,7 +107,8 @@
         "title": "Normalized viral load"
       },
       "variants": {
-        "title": "SARS-CoV-2 <span class='dynamic-label'>Variants</span> in Wastewater"
+        "title": "Proportion of SARS-CoV-2 <span class='dynamic-label'>variants</span>",
+        "subtitle": "SARS-CoV-2 variants are identified in wastewater through whole genome sequencing. Weekly proportions show the contributions of all variants identified each week."
       }
     }
   }

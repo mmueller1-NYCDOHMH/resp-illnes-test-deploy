@@ -1,29 +1,6 @@
 // src/utils/loadCSVData.js
 import { csvParse } from "d3-dsv";
-
-/** Parse "YYYY-MM-DD" as LOCAL midnight (avoid UTC shifting a day). */
-function parseLocalISO(s) {
-  if (!s) return null;
-  const str = String(s).trim();
-
-  // YYYY-MM-DD
-  const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
-  if (iso) {
-    const [, y, m, d] = iso.map(Number);
-    return new Date(y, m - 1, d);
-  }
-
-  // MM/DD/YYYY
-  const mdy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(str);
-  if (mdy) {
-    const [, m, d, y] = mdy.map(Number);
-    return new Date(y, m - 1, d);
-  }
-
-  // last resort
-  const d = new Date(str);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
+import { parseLocalISO } from "./trendUtils";
 
 /** Simple in-memory cache */
 const csvCache = new Map();

@@ -19,7 +19,7 @@ export function parseLocalISO(isoLike) {
   if (!isoLike) return null;
   if (isoLike instanceof Date && !Number.isNaN(isoLike.getTime())) return isoLike;
 
-  const s = String(isoLike);
+  const s = String(isoLike).trim();
 
   // ISO first: YYYY-MM-DD
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
@@ -73,37 +73,6 @@ const toNum = (v) => {
   }
   return null;
 };
-
-
-/** 
- * Return the last two weeks of data with numeric values. 
- * Missing or blank values are treated as 0.
- */
-export function getLastTwoWeeks(data = [], key = "value") {
-  if (!Array.isArray(data) || data.length === 0) return [];
-
-  // Normalize and sort chronologically
-  const normalized = data
-    .map(d => ({
-      ...d,
-      date: parseLocalISO(d.date ?? d.week ?? d._dateRaw ?? d.dateStr),
-      [key]: toNum(d[key]),
-    }))
-    .filter(d => d.date instanceof Date && !Number.isNaN(d.date))
-    .sort((a, b) => a.date - b.date);
-
-  // Take the last two (most recent) weeks
-  const lastTwo = normalized.slice(-2);
-
-  // Pad with a zero-value week if only one exists
-  if (lastTwo.length === 1) {
-    const prevDate = new Date(lastTwo[0].date);
-    prevDate.setDate(prevDate.getDate() - 7);
-    lastTwo.unshift({ ...lastTwo[0], date: prevDate, [key]: 0 });
-  }
-
-  return lastTwo;
-}
 
 
 /**
@@ -217,18 +186,6 @@ export function getWoWPercentChange(series, key = "value") {
   return ((curr - prev) / prev) * 100;
 }
 
-/** Same as above but normalized for display (|Δ| < 1% → 0, otherwise rounded). */
-export function getWoWPercentChangeDisplay(series, key = "value") {
-  const raw = getWoWPercentChange(series, key);
-  return normalizePercentChange(raw);
-}
-
-/** Returns true if raw % change should be treated as "no change" (< 1%). */
-export function isNoChange(raw) {
-  const n = coercePercentNumber(raw);
-  return n === null ? false : Math.abs(n) < EPSILON_NO_CHANGE;
-}
-
 /** Normalize a raw % change for display. */
 export function normalizePercentChange(raw) {
   const n = coercePercentNumber(raw);
@@ -248,42 +205,6 @@ export function getTrendDirection(raw) {
 export function formatPercentChange(raw) {
   const n = normalizePercentChange(raw);
   return n === null ? null : `${Math.abs(n)}%`;
-}
-
-/** ===== Time-series → trend object ===== */
-
-export function getTrendFromTimeSeries(data, key = "value") {
-  if (!Array.isArray(data) || data.length < 2) return null;
-
-  const pair = getLastTwoValuesSameSeries(data, key);
-  if (!pair) return null;
-
-  const [current, previous] = pair;
-
-  // current/previous are attached to every returned object below (not just
-  // computed and discarded) so a caller feeding this into
-  // buildStyledTrendSentence doesn't hit the same "undefined reads as N/A"
-  // bug fixed in useSectionData.js's own copy of this prev-is-zero logic
-  // (see project memory: "RVP trend 'not available' mismatch fixed") — a
-  // real, present 0 must not look like missing data downstream.
-  if (previous === 0) {
-    if (current === 0) {
-      return { label: "not changed", value: "0%", direction: "same", current, previous };
-    }
-    // Direction only; no numeric percent
-    return { label: "increased", value: "", direction: "up", current, previous };
-  }
-
-  const rawChangePct = ((current - previous) / previous) * 100;
-
-  if (Math.abs(rawChangePct) < EPSILON_NO_CHANGE) {
-    return { label: "not changed", value: "0%", direction: "same", current, previous };
-  }
-
-  const rounded = Math.round(rawChangePct);
-  return rounded > 0
-    ? { label: "increased", value: `${rounded}%`, direction: "up", current, previous }
-    : { label: "decreased", value: `${Math.abs(rounded)}%`, direction: "down", current, previous };
 }
 
 /** =====================================================================
@@ -370,8 +291,8 @@ export function formatAPMonthYear(d) {
  * ISO-8601 week number (1-53) for a given Date, used by the small-multiple
  * chart family to bucket rows by year+week for gap-filling/x-domain math.
  * Consolidated here 2026-09-14 — this exact function was defined verbatim
- * in three separate files (YearComparisonChart.jsx, SmallMultipleLineChart.jsx,
- * SmallMultipleBarChart.jsx); all three now import it from here instead.
+ * in several chart files (YearComparisonChart.jsx, SmallMultipleLineChart.jsx);
+ * they now import it from here instead.
  */
 export function getISOWeek(date) {
   const target = new Date(date.valueOf());
@@ -387,19 +308,6 @@ export function getISOWeek(date) {
 // sidebar and in-text dates. Kept as a named export for existing call sites.
 export function formatShortDate(d) {
   return formatAPDate(d);
-}
-
-export function capitalize(word) {
-  return word ? word.charAt(0).toUpperCase() + word.slice(1) : word;
-}
-
-export function capitalizeFirstHtml(str) {
-  if (!str) return str;
-  const tagRegex = /(<[^>]+>)*([^<])/;
-  const match = str.match(tagRegex);
-  if (!match) return str;
-  const index = str.indexOf(match[2]);
-  return str.slice(0, index) + match[2].toUpperCase() + str.slice(index + 1);
 }
 
 /** Build a compact phrase from a trend object (e.g., "increased by 4%"). */
@@ -493,20 +401,6 @@ export function formatTrendPhraseHTML(
 
   const valueSpan = `<span class="trend-value bg-highlight">${valueText}</span>`;
   return withBy ? `${labelSpan} by ${valueSpan}` : `${labelSpan} ${valueSpan}`;
-}
-
-/** Build a full, human-readable subtitle. */
-export function generateTrendSubtitle({ view, trendObj, latestWeek }) {
-  if (!trendObj || typeof trendObj !== "object") return null;
-
-  const metric = view === "hospitalizations" ? "hospitalizations" : (view || "visits");
-  const phrase = formatTrendPhrase(trendObj, { withBy: true, withPercent: true });
-
-  if (!phrase || phrase === "not changed") {
-    return `${capitalize(metric)} for the week ending ${formatDate(latestWeek)}, have not changed since the previous week.`;
-  }
-
-  return `${capitalize(metric)} for the week ending ${formatDate(latestWeek)}, have ${phrase} since the previous week.`;
 }
 
 /** =====================================================================

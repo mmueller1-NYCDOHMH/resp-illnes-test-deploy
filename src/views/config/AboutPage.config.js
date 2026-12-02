@@ -1,5 +1,5 @@
 // src/views/config/AboutPage.config.js
-import rawAboutCards from "../../data/aboutCards.json";
+import { getAboutCards } from "../../utils/contentUtils";
 import { resolveAsset, resolveContentPath } from "../../utils/pathUtils";
 
 // Resolve relative asset paths against the deployment base URL
@@ -13,14 +13,17 @@ const resolveAssets = (card) => ({
     : card.externalIcon ? resolveAsset(card.externalIcon.replace(/^\.?\//, "")) : undefined,
 });
 
+// Built on demand (not at import time) so the cards pick up the latest
+// aboutCards.json when content is loaded from GitHub — see contentSource.js.
+export const buildAboutPageConfig = () => {
 const aboutCards = Object.fromEntries(
-  Object.entries(rawAboutCards).map(([group, cards]) => [
+  Object.entries(getAboutCards()).map(([group, cards]) => [
     group,
     cards.map(resolveAssets),
   ])
 );
 
-const aboutPageConfig = {
+return {
   id: "aboutPage",
   titleKey: "aboutPage.mainTitle",
   subtitleMarkdownPath: "content/about-intro.md",
@@ -143,5 +146,6 @@ const aboutPageConfig = {
     },
   ],
 };
+};
 
-export default aboutPageConfig;
+export default buildAboutPageConfig;

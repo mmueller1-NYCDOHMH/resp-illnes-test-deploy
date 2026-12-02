@@ -8,7 +8,7 @@ import "./StatCardSparkline.css";
 const { colors } = tokens;
 
 /**
- * Sparkline for stat cards — styled to match CombinedVirusChart mini-series panels.
+ * Sparkline for stat cards.
  * Transparent background, dashed grid, labeled axes, area+line+hit-target points.
  */
 const StatCardSparkline = ({

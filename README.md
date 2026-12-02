@@ -11,6 +11,7 @@ npm install
 npm run dev       # http://localhost:3000
 npm run build     # production build
 npm run lint      # ESLint
+npm test          # staleness self-check (scripts/check-staleness.mjs)
 ```
 
 Production deploys to `/assets/doh/respiratory-illness-data` (set via `basePath` in `next.config.js`). In dev the app runs at the root.
@@ -56,7 +57,7 @@ src/
       CustomSection.jsx     # Dispatches renderAs: "custom" sections
       ChartContainer.jsx    # Chart modal + download chrome
     charts/                 # Chart components (Vega-Lite based)
-    grids/                  # StatGrid, OverviewGrid
+    grids/                  # StatGrid
     cards/                  # Stat summary cards
     controls/               # VirusFilterGroup, TopControls, FloatingTogglePill
     bullets/                # SeasonalBullet
@@ -124,7 +125,7 @@ public/
    - Filters + pivots the data for each section via `hydrateConfigData`
    - Fetches the latest commit date from the GitHub API for "Last updated"
 4. `ConfigDrivenPage` renders each section by dispatching through `sectionTypeRegistry`
-5. Charts receive pre-filtered data via `HydratedDataContext`
+5. Each section receives its pre-filtered data as props
 
 ---
 
@@ -230,7 +231,6 @@ import MyComponent from "../components/MyComponent";
 
 const componentRegistry = {
   StatGrid,
-  OverviewGrid,
   MyComponent,   // ← add here
   ...
 };
@@ -282,3 +282,30 @@ All UI strings (titles, subtitles, labels) live in `src/content/text.json`. Conf
 - Components that access `window` at module load time (Leaflet, etc.) must use `next/dynamic` with `{ ssr: false }`.
 - Data is fetched client-side from GitHub raw URLs. The `public/data/` CSVs are local fallbacks for development only.
 - The app deploys to a sub-path (`/assets/doh/respiratory-illness-data`) in production. Use `resolveAsset()` and `resolvePublicPath()` from `pathUtils.js` for all asset references — never hardcode absolute paths.
+
+## Live copy from GitHub (optional, production only)
+
+By default the site uses the content files shipped with the build. To let copy
+edits go live from a GitHub commit — no rebuild, no re-upload — build with
+`NEXT_PUBLIC_CONTENT_BASE_URL` set to the raw root of the public repo/branch
+that holds this source (see `.env.example`):
+
+```bash
+NEXT_PUBLIC_CONTENT_BASE_URL=https://raw.githubusercontent.com/<org>/<repo>/main/ npm run build:static
+```
+
+With it set, the browser loads these from GitHub on each page load:
+
+- `public/content/**/*.md` (intros, section text, modals, About sections)
+- `src/content/text/*.json` (nav, overview, data-pages, about)
+- `src/data/footerLinks.json`, `src/data/aboutCards.json`
+
+Notes:
+
+- `npm run dev` and any build without the variable always use the local files.
+- The built-in copies still ship with the bundle and are used automatically if
+  GitHub is unreachable or a file is invalid JSON.
+- GitHub caches raw files for about 5 minutes, so edits can take that long to appear.
+- Chart data (CSVs) already loads from GitHub in every mode — see `src/views/config/Data.config.js`.
+- Page configs (`src/views/config/*.js`), components and styles are code: changing them still needs a rebuild and re-upload.
+- Logic lives in `src/utils/contentSource.js` and `src/utils/contentUtils.js`.
