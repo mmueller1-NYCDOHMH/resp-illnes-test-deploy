@@ -21,15 +21,29 @@
  * state, etc.) work correctly.
  */
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Header from '../../src/components/Header/Header';
 import NavBar from '../../src/components/Header/NavBar';
 import Footer from '../../src/components/Footer/Footer';
 import PageTransition from './PageTransition';
 import BackToTopButton from '../../src/components/controls/BackToTopButton';
+import { loadRemoteContent } from '../../src/utils/contentUtils';
 
 export default function AppShell({ children }) {
   const navRef = useRef(null);
+
+  // When copy is served from GitHub (see src/utils/contentSource.js), fetch
+  // the latest text JSON once on load. If it differs from the copy compiled
+  // into this build, bump the key so everything re-renders with the new
+  // text. No-op in dev / local-content builds.
+  const [contentVersion, setContentVersion] = useState(0);
+  useEffect(() => {
+    let cancelled = false;
+    loadRemoteContent().then((changed) => {
+      if (changed && !cancelled) setContentVersion((v) => v + 1);
+    });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const node = navRef.current;
@@ -47,15 +61,15 @@ export default function AppShell({ children }) {
 
   return (
     <>
-      <Header />
+      <Header key={`header-${contentVersion}`} />
 
       <div ref={navRef} className="sticky top-0 z-[100] w-full bg-white border-b border-[var(--gray-200)]">
         <div className="w-full max-w-content mx-auto px-md">
-          <NavBar />
+          <NavBar key={`nav-${contentVersion}`} />
         </div>
       </div>
 
-      <PageTransition>
+      <PageTransition key={`page-${contentVersion}`}>
         <main id="main-content" className="flex-grow pt-10">
           {children}
         </main>

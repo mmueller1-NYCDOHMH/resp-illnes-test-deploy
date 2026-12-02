@@ -142,9 +142,6 @@ export async function exportVegaImage(view, type = "png", filename = "chart", op
   }
 }
 
-// Alias kept for any callers that reference the old name
-export const exportVegaImageWithTitle = exportVegaImage;
-
 /**
  * Copy a Vega chart to the clipboard as a PNG (with optional title + subtitle header).
  * Requires a secure context (HTTPS / localhost) and a user gesture.

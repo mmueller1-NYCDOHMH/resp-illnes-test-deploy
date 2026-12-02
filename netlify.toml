@@ -1,11 +1,12 @@
+# Netlify is used ONLY for temporary staging/previews — not production.
+# The production bundle is built and hosted independently (see README →
+# "Production build"), and nothing in the app depends on Netlify at runtime.
 [build]
-  command   = "npm run build"
-  publish   = ".next"
-
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
+  command = "npm run build"
+  publish = ".next"
 
 [build.environment]
-  # Tells next.config.js this is NOT the NYC agency server, so basePath and
-  # agency analytics scripts are disabled for this Netlify deployment.
+  # Serve staging at the site root instead of the agency sub-path
+  # (/assets/doh/respiratory-illness-data) and skip agency analytics scripts.
   IS_AGENCY_DEPLOY = "false"
+  NODE_VERSION = "20"

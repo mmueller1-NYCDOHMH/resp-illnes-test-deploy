@@ -113,10 +113,7 @@ svg {
 .trend-neutral,
 .trend-same { color: var(--trend-neutral-color); }
 
-/* Virus/ARI label emphasis (injected by colorizeVirusInTitle / virusText.js) */
-.ari-label   { color: #A6480A; font-weight: 600; } /* was #FF6600 (2.94:1 on white) —
-                 failed WCAG AA even for large text; this darker orange is 5.91:1.
-                 See a11y audit 2026-09-14. */
+/* Virus label emphasis (injected by colorizeVirusInTitle / virusText.js) */
 .virus-label { font-weight: 600; }
 
 /* ── ProgressRail dot pulse (moved from ProgressRail.css) ──────────────── */
@@ -138,11 +135,6 @@ svg {
 
 .fade-in {
   animation: fadeUp 0.35s ease forwards;
-}
-
-.fade-out {
-  opacity: 0;
-  transform: translateY(16px);
 }
 
 /* ── Content cross-fade (virus / data-type switch) ──────────────────────── */
@@ -319,4 +311,27 @@ body { top: 0 !important; }
 /* ── Mobile: ScrollBreadcrumb — hide ─────────────────────────────────────── */
 @media (max-width: 639px) {
   .scroll-breadcrumb { display: none !important; }
+}
+
+/* ── Leaflet map credit (Esri/OSM attribution) — one compact line, same as CHP ── */
+.leaflet-container .leaflet-control-attribution {
+  max-width: 100%;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 14px;
+  color: #323232;
+  background: rgba(255, 255, 255, 0.65);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.leaflet-container .leaflet-control-attribution:hover,
+.leaflet-container .leaflet-control-attribution:focus-within {
+  white-space: normal;
+  background: rgba(255, 255, 255, 0.9);
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: inherit;
+  text-decoration: underline;
 }

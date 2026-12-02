@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 
 // "info-card" and "info-card-link" are marker classes:
 //   AboutPageLayout.css  targets .info-card for ::before accent + hover
-//   OverviewGrid.css     targets .overview-grid .info-card-link for sizing
 //
 // accentColor (optional): overrides the default blue top-border accent set
 // in AboutPageLayout.css, e.g. per-virus colors on the "Find health

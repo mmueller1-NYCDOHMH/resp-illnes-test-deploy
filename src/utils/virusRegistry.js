@@ -5,8 +5,6 @@
  * Replaces scattered lookups in:
  *   - virusSlugs.js (deleted)            — slug ↔ label
  *   - virusText.js (simplified)          — VIRUS_KEY_BY_LABEL now derived here
- *   - edSeasonalComparisonChart.jsx      — local virusColors map removed
- *   - SmallMultipleBarChart.jsx          — inline if/else color logic removed
  *
  * pageConstants.js derives virusLowercaseDisplay and virusDisplayLabelsArticle
  * from this registry via Object.fromEntries — it does NOT duplicate them.

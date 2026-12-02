@@ -43,10 +43,12 @@ const ShareIcon = () => (
 );
 
 // Labels come from src/content/text/nav.json → nav.home / nav.data / nav.about
+// (resolved with getText at render time, not here, so labels update when
+// content is loaded from GitHub — see src/utils/contentSource.js)
 const LINKS = [
-  { label: getText("nav.home"),  to: "/",              Icon: HomeIcon  },
-  { label: getText("nav.data"),  to: "/data/covid-19", Icon: DataIcon  },
-  { label: getText("nav.about"), to: "/about",         Icon: AboutIcon },
+  { labelKey: "nav.home",  to: "/",              Icon: HomeIcon  },
+  { labelKey: "nav.data",  to: "/data/covid-19", Icon: DataIcon  },
+  { labelKey: "nav.about", to: "/about",         Icon: AboutIcon },
 ];
 
 /** Semantic <a> link via Next.js Link — supports right-click, keyboard, a11y */
@@ -135,10 +137,10 @@ const NavBar = () => {
           : "bg-transparent shadow-none",
       ].join(" ")}
     >
-      {LINKS.map(({ label, to, Icon }, i) => (
+      {LINKS.map(({ labelKey, to, Icon }, i) => (
         <React.Fragment key={to}>
           {i > 0 && <NavDivider />}
-          <NavLink label={label} to={to} isActive={activePage === to} Icon={Icon} />
+          <NavLink label={getText(labelKey)} to={to} isActive={activePage === to} Icon={Icon} />
         </React.Fragment>
       ))}
 

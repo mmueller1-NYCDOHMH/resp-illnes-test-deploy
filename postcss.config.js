@@ -1,10 +1,8 @@
 // postcss.config.js
-// Next.js requires PostCSS plugins to be specified by package name (string),
-// not as imported function references. The object form is compatible with
-// both Next.js and Vite's PostCSS pipeline.
+// Next.js requires PostCSS plugins to be specified by package name (string).
+// Tailwind v4 handles vendor prefixes itself, so no autoprefixer.
 export default {
   plugins: {
     '@tailwindcss/postcss': {},
-    autoprefixer: {},
   },
 };

@@ -1,21 +1,6 @@
 // src/utils/filterMetricData.js
-import memoize from "memoizee";
 import { interpolate } from "./interpolate";
-
-/** Parse "YYYY-MM-DD" as a LOCAL date (avoid UTC shifting a day). */
-export function parseLocalISO(isoLike) {
-  if (!isoLike) return null;
-  if (isoLike instanceof Date && !Number.isNaN(isoLike.getTime())) return isoLike;
-
-  const s = String(isoLike);
-  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
-  if (!m) {
-    const d = new Date(s);
-    return Number.isNaN(d.getTime()) ? null : d; // fallback
-  }
-  const [, y, mm, dd] = m.map(Number);
-  return new Date(y, mm - 1, dd); // local midnight
-}
+import { parseLocalISO } from "./trendUtils";
 
 /** Canonicalize metric labels so synonyms match (Flu≡Influenza, COVID≡COVID-19). */
 function canonMetric(s) {
@@ -41,7 +26,7 @@ function canonDisplay(s) {
  * optional submetric, and display.
  * Returns array: [{ date: Date, value, valueRaw, ... }]
  */
-export const getMetricData = memoize(function (
+export function getMetricData(
   data,
   { metric, submetric, display, groupField }
 ) {
@@ -86,7 +71,7 @@ export const getMetricData = memoize(function (
     ...(groupField && d[groupField] ? { [groupField]: d[groupField] } : {}),
     _dateRaw: d.date, // keep original string if needed elsewhere
   }));
-}, { length: 2 });
+}
 
 /**
  * Pivots long-form metric data to view-separated wide form.
@@ -163,7 +148,7 @@ export function hydrateConfigData(config, flatData, variables = {}) {
     if (Array.isArray(props.metrics)) {
       const resolved = props.metrics.map((m) => interpolate(m, variables));
 
-      // Custom components (StatGrid, OverviewGrid) get OBJECT form
+      // Custom components (StatGrid) get OBJECT form
       if (section.renderAs === "custom") {
         result.data[dataKey] = resolved.reduce((acc, metric) => {
           acc[metric] = getMetricData(flatData, {

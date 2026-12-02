@@ -48,8 +48,11 @@ export const WEEK_ENDING = formatShortDate(new Date(2026, 7, 15));
 // passing `subdomains: undefined` explicitly instead of just omitting it).
 const TILE_URL =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}";
+// Required on every map (Esri + OSM terms), same text as CHP's mapTiles.js:
+// "Powered by Esri" + the service's copyrightText
+// (…/World_Light_Gray_Base/MapServer?f=json) — re-check it now and then.
 const TILE_ATTRIBUTION =
-  'Tiles &copy; Esri &mdash; Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS community';
+  'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener noreferrer">Esri</a> | Esri, HERE, Garmin, &copy; OpenStreetMap contributors, and the GIS user community';
 
 // PERF: module-level promises so Leaflet's script/CSS are injected once and
 // the UHF42 GeoJSON is downloaded + parsed once per visit, instead of on
@@ -90,10 +93,15 @@ function injectLeaflet() {
     const css = document.createElement("link");
     css.rel = "stylesheet";
     css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    // SRI: browser refuses the file if the CDN copy is ever altered.
+    css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=";
+    css.crossOrigin = "anonymous";
     document.head.appendChild(css);
 
     const script = document.createElement("script");
     script.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    script.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=";
+    script.crossOrigin = "anonymous";
     script.onload = () => resolve(window.L);
     script.onerror = () => reject(new Error("Leaflet CDN unavailable"));
     document.head.appendChild(script);
@@ -306,6 +314,9 @@ export default function useChoroplethMap({
     }).addTo(map);
 
     L.control.zoom({ position: "topright" }).addTo(map);
+    // Default control is off above; this one shows the required Esri credit
+    // without Leaflet's own prefix link (matches CHP).
+    L.control.attribution({ prefix: false }).addTo(map);
 
     const geoLayer = L.geoJSON(geojson, {
       style: (feature) =>

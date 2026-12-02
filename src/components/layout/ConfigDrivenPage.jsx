@@ -30,7 +30,6 @@ import PageSkeleton from "./PageSkeleton";
 import MarkdownRenderer from "../contentUtils/MarkdownRenderer";
 
 import SeasonalBullet from "../bullets/SeasonalBullet";
-import HydratedDataContext from "../../context/HydratedDataContext";
 
 import { isSectionVisible } from "../../utils/sectionVisibility";
 import { getLatestWeek } from "../../utils/trendUtils";
@@ -42,6 +41,7 @@ import {
   copyVegaSpecImageToClipboard,
 } from "../../utils/exportChartImage";
 import componentRegistry from "../../utils/componentRegistry";
+import { isParagraphDataStale, DEFAULT_STALE_DAYS } from "../../utils/staleness";
 import { virusAccentColors } from "../../styles/tokens";
 
 import {
@@ -158,9 +158,21 @@ const ConfigDrivenPage = ({ config }) => {
   // ── Section nav links (drives sidebar progress indicator) ────────────────
   // Computed before the loading guard so it's always available after hydration.
   // Uses anchorId when present (home page overrides), otherwise section.id.
+  // Sections with `hideWhenStale` drop out entirely (card + nav link) once
+  // their metric's latest row is older than the component's staleDays.
+  const isShown = (s) =>
+    isSectionVisible(s, { activeVirus, dataType }) &&
+    !(
+      s.hideWhenStale &&
+      isParagraphDataStale(hydratedConfig?.data?.__raw, {
+        metricName: s.componentProps?.metricName,
+        staleDays: s.componentProps?.staleDays ?? DEFAULT_STALE_DAYS,
+      })
+    );
+
   const sectionLinks = hydratedConfig
     ? (hydratedConfig.sections || [])
-        .filter((s) => isSectionVisible(s, { activeVirus, dataType }))
+        .filter(isShown)
         .filter((s) => s.navLabel)
         .map((s) => ({ id: s.anchorId || s.id, label: s.navLabel }))
     : [];
@@ -271,7 +283,7 @@ const ConfigDrivenPage = ({ config }) => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <HydratedDataContext.Provider value={{ data }}>
+    <>
       <DataPageLayout
         title={resolveText(resolvedTitleKey, pageTextVars)}
         subtitle={
@@ -306,9 +318,7 @@ const ConfigDrivenPage = ({ config }) => {
 
         {/* Sections */}
         {hydratedSections
-          .filter((section) =>
-            isSectionVisible(section, { activeVirus, dataType })
-          )
+          .filter(isShown)
           .map((section, idx) => {
             const sectionKey = section.id || idx;
             return (
@@ -328,7 +338,7 @@ const ConfigDrivenPage = ({ config }) => {
 
         </div>{/* end content-fade */}
       </DataPageLayout>
-    </HydratedDataContext.Provider>
+    </>
   );
 };
 

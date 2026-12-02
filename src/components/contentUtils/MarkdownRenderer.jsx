@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { marked } from "marked";
 import { resolveContentPath } from '../../utils/pathUtils';
+import { remoteMarkdownUrl, fetchRemote } from '../../utils/contentSource';
 import { interpolateTokens } from '../../utils/contentUtils';
 import "./markdown.css";
 
@@ -49,18 +50,31 @@ const extractSection = (markdown, sectionTitle, stripRenderDirectives = false) =
 const markdownCache = new Map();
 const EMPTY_VARS = Object.freeze({});
 
-function fetchMarkdown(url) {
-  if (!markdownCache.has(url)) {
-    const p = fetch(url).then((response) => {
-      if (!response.ok) {
-        throw new Error(`Markdown file not found or inaccessible: ${url}`);
-      }
-      return response.text();
-    });
-    p.catch(() => markdownCache.delete(url));
-    markdownCache.set(url, p);
+const fetchLocalMarkdown = (url) =>
+  fetch(url).then((response) => {
+    if (!response.ok) {
+      throw new Error(`Markdown file not found or inaccessible: ${url}`);
+    }
+    return response.text();
+  });
+
+// When content is served from GitHub (see utils/contentSource.js) the repo's
+// copy is tried first, falling back to the copy deployed with the site if
+// GitHub is unreachable. In local/dev mode only the deployed copy is used.
+function fetchMarkdown(filePath) {
+  if (!markdownCache.has(filePath)) {
+    const localUrl = resolveContentPath(filePath);
+    const remoteUrl = remoteMarkdownUrl(filePath);
+    const p = remoteUrl
+      ? fetchRemote(remoteUrl).catch((err) => {
+          console.warn(`[content] Using deployed copy of ${filePath} (${err.message})`);
+          return fetchLocalMarkdown(localUrl);
+        })
+      : fetchLocalMarkdown(localUrl);
+    p.catch(() => markdownCache.delete(filePath));
+    markdownCache.set(filePath, p);
   }
-  return markdownCache.get(url);
+  return markdownCache.get(filePath);
 }
 
 const MarkdownRenderer = ({
@@ -88,8 +102,7 @@ const MarkdownRenderer = ({
 
         if (!markdown && filePath) {
           try {
-            const url = resolveContentPath(filePath);
-            markdown = await fetchMarkdown(url);
+            markdown = await fetchMarkdown(filePath);
           } catch (err) {
             throw new Error(`Failed to load markdown: ${err.message}`);
           }

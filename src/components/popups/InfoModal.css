@@ -37,16 +37,4 @@
     width: 78%;
     padding: var(--spacing-xl) var(--spacing-xl) var(--spacing-lg) var(--spacing-xl);
   }
-  .info-modal-title {
-    font-size: var(--font-size-lg);
-    padding-right: 40px;
-  }
-  .info-modal-content {
-    font-size: var(--font-size-md);
-  }
-  .info-modal-close {
-    font-size: 22px;
-    top: 6px;
-    right: 6px;
-  }
 }

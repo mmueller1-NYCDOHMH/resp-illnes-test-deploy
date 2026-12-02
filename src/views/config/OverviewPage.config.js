@@ -70,6 +70,7 @@ const overviewConfig = {
       renderAs: "custom",
       component: "DynamicParagraph",
       dataSourceKey: "otherRespData",
+      hideWhenStale: true,
       modal: {
         title: "overview.otherResp.title",
         markdownPath: "content/modals/metric-explainer.md",
@@ -93,18 +94,6 @@ const overviewConfig = {
       background: "white"
     },
 
-    // Footnote/disclaimer temporarily removed from the home page — uncomment to restore.
-    // {
-    //   id: "overview-disclaimer",
-    //   renderAs: "custom",
-    //   component: "DisclaimerNote",
-    //   background: "transparent",
-    //   wrapInChart: false,
-    //   animateOnScroll: false,
-    //   componentProps: {
-    //     markdownPath: "content/overview-disclaimer.md",
-    //   },
-    // },
   ],
 };
 
